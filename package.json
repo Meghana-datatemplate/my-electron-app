@@ -1,6 +1,6 @@
 {
   "name": "my-electron-app",
-  "version": "1.1.0",
+  "version": "1.1.20",
   "description": "My Electron Desktop Application",
   "main": "src/main.js",
   "author": "Your Name",
