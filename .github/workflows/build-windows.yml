@@ -1,0 +1,85 @@
+name: Build Windows Electron App
+
+# Trigger: every push to the dev branch
+on:
+  push:
+    branches:
+      - dev
+
+permissions:
+  contents: write  # Required to create GitHub Releases
+
+jobs:
+  build:
+    name: Build & Release (.exe)
+    runs-on: windows-latest
+
+    steps:
+      # 1. Checkout the code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Set up Node.js 20 with npm cache
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # 3. Install all dependencies cleanly
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Read the version from package.json and set env vars
+      #    APP_VERSION = "1.0.0"   TAG_NAME = "v1.0.0"
+      - name: Read app version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          echo "APP_VERSION=$version" >> $env:GITHUB_ENV
+          echo "TAG_NAME=v$version"   >> $env:GITHUB_ENV
+          Write-Host "App version is: $version"
+
+      # 5. Build the Windows .exe installer
+      #    Produces: dist/*.exe  and  dist/latest.yml
+      - name: Build Windows installer
+        run: npm run dist:win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 6. Upload artifacts to the Actions run
+      #    (accessible from the Actions tab even without a Release)
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-v${{ env.APP_VERSION }}
+          path: |
+            dist/*.exe
+            dist/latest.yml
+          if-no-files-found: error
+          retention-days: 30
+
+      # 7. Create a GitHub Release and attach the .exe + latest.yml
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          name: Release ${{ env.TAG_NAME }}
+          prerelease: true
+          body: |
+            ## Release ${{ env.TAG_NAME }}
+
+            Automated Windows build from the `dev` branch.
+            Commit: `${{ github.sha }}`
+
+            | File | Description |
+            |------|-------------|
+            | `*.exe` | Windows installer (NSIS, 64-bit) |
+            | `latest.yml` | Auto-update manifest |
+          files: |
+            dist/*.exe
+            dist/latest.yml
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
