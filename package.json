@@ -6,40 +6,35 @@
   "author": "Your Name",
   "license": "MIT",
   "private": true,
-
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win --x64"
   },
-
   "devDependencies": {
-    "electron": "^31.0.0",
+    "electron": "^31.7.7",
     "electron-builder": "^25.0.0"
   },
-
   "build": {
     "appId": "com.example.my-electron-app",
     "productName": "My Electron App",
-
     "directories": {
       "output": "dist"
     },
-
     "files": [
       "src/**/*",
       "assets/**/*",
       "package.json"
     ],
-
     "win": {
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
-
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -47,10 +42,14 @@
       "createStartMenuShortcut": true,
       "shortcutName": "My Electron App"
     },
-
     "publish": {
       "provider": "github",
       "releaseType": "prerelease"
     }
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "allowScripts": {
+    "electron@31.7.7": true
   }
 }
